@@ -4,9 +4,17 @@ import 'package:portfolio/portfolio/contact_section.dart';
 import 'package:portfolio/portfolio/home_screen.dart';
 import 'package:portfolio/portfolio/project_card.dart';
 import 'package:portfolio/portfolio/resume_section.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+
+  await Supabase.initialize(
+    url: 'https://mnzitpexfkgonzfvilcz.supabase.co',
+    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1ueml0cGV4Zmtnb256ZnZpbGN6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc1MTc5MDYsImV4cCI6MjA3MzA5MzkwNn0.OYV9XSahcJ2Bt1PNjkwrndAVj8i9D7I_s3XXCI3UzLk', // API Keys tab se "anon public"
+  );
+
   runApp(const PortfolioApp());
 }
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart'; // ✅ import
 
 class ContactSection extends StatefulWidget {
   const ContactSection({super.key});
@@ -15,25 +16,47 @@ class _ContactSectionState extends State<ContactSection> {
   final TextEditingController _subjectController = TextEditingController();
   final TextEditingController _messageController = TextEditingController();
 
-  void _submitForm() {
+  bool _isLoading = false;
+
+  Future<void> _submitForm() async {
     if (_formKey.currentState!.validate()) {
-      // TODO: Integrate your email or backend service here
+      setState(() => _isLoading = true);
+
       final name = _nameController.text;
       final email = _emailController.text;
       final subject = _subjectController.text;
       final message = _messageController.text;
 
-      // For now, show a SnackBar
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Message sent by $name!')),
-      );
+      try {
+        // ✅ Insert into Supabase
+        final response = await Supabase.instance.client
+            .from('contacts')
+            .insert({
+          'name': name,
+          'email': email,
+          'subject': subject,
+          'message': message,
+        })
+            .select(); // 👈 new: ye inserted row(s) return karega
 
-      // Clear the form
-      _formKey.currentState!.reset();
-      _nameController.clear();
-      _emailController.clear();
-      _subjectController.clear();
-      _messageController.clear();
+        if (response.isNotEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Message submitted successfully!')),
+          );
+
+          _formKey.currentState!.reset();
+          _nameController.clear();
+          _emailController.clear();
+          _subjectController.clear();
+          _messageController.clear();
+        }
+      } catch (e) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
+        );
+      } finally {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -41,12 +64,12 @@ class _ContactSectionState extends State<ContactSection> {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(32),
-      color: Theme.of(context).colorScheme.background, // Use the background color from the theme
+      color: Theme.of(context).colorScheme.background,
       width: double.infinity,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-           Center(
+          Center(
             child: Text(
               "Contact",
               style: TextStyle(
@@ -54,39 +77,43 @@ class _ContactSectionState extends State<ContactSection> {
                 fontWeight: FontWeight.bold,
                 color: Theme.of(context).brightness == Brightness.light
                     ? Colors.black
-                    : Colors.white
+                    : Colors.white,
               ),
             ),
           ),
           const SizedBox(height: 30),
 
-          // Form container
-          Container(
-            child: Form(
-              key: _formKey,
-              child: Column(
-                children: [
-                  _buildTextField(_nameController, 'Full Name'),
-                  const SizedBox(height: 12),
-                  _buildTextField(_emailController, 'Email', email: true),
-                  const SizedBox(height: 12),
-                  _buildTextField(_subjectController, 'Subject'),
-                  const SizedBox(height: 12),
-                  _buildTextField(_messageController, 'Message', maxLines: 5),
-                  const SizedBox(height: 20),
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.secondary, // Use theme color for the button
-                      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 14),
-                    ),
-                    onPressed: _submitForm,
-                    child: const Text(
-                      'Submit',
-                      style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red, fontSize: 20),
-                    ),
+          Form(
+            key: _formKey,
+            child: Column(
+              children: [
+                _buildTextField(_nameController, 'Full Name'),
+                const SizedBox(height: 12),
+                _buildTextField(_emailController, 'Email', email: true),
+                const SizedBox(height: 12),
+                _buildTextField(_subjectController, 'Subject'),
+                const SizedBox(height: 12),
+                _buildTextField(_messageController, 'Message', maxLines: 5),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor:
+                    Theme.of(context).colorScheme.secondary,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 32, vertical: 14),
                   ),
-                ],
-              ),
+                  onPressed: _isLoading ? null : _submitForm,
+                  child: _isLoading
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : const Text(
+                    'Submit',
+                    style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.red,
+                        fontSize: 20),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -100,23 +127,30 @@ class _ContactSectionState extends State<ContactSection> {
       controller: controller,
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(color: Theme.of(context).textTheme.bodyMedium?.color), // Label color from theme
+        labelStyle: TextStyle(
+            color: Theme.of(context).textTheme.bodyMedium?.color),
         filled: true,
-        fillColor: Theme.of(context).inputDecorationTheme.fillColor, // Fill color from theme
-        border: OutlineInputBorder(borderSide: BorderSide(color: Theme.of(context).dividerColor)), // Border color from theme
-        enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: Theme.of(context).dividerColor)),
-        focusedBorder: OutlineInputBorder(borderSide: BorderSide(color: Theme.of(context).colorScheme.primary)), // Focus color from theme
+        fillColor: Theme.of(context).inputDecorationTheme.fillColor,
+        border: OutlineInputBorder(
+            borderSide: BorderSide(color: Theme.of(context).dividerColor)),
+        enabledBorder: OutlineInputBorder(
+            borderSide: BorderSide(color: Theme.of(context).dividerColor)),
+        focusedBorder: OutlineInputBorder(
+            borderSide: BorderSide(
+                color: Theme.of(context).colorScheme.primary)),
       ),
-      style: TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color), // Text color from theme
+      style:
+      TextStyle(color: Theme.of(context).textTheme.bodyLarge?.color),
       keyboardType: email ? TextInputType.emailAddress : TextInputType.text,
       maxLines: maxLines,
       validator: (value) {
         if (value == null || value.isEmpty) return 'Please enter $label';
-        if (email && !RegExp(r'\S+@\S+\.\S+').hasMatch(value)) return 'Enter a valid email';
+        if (email &&
+            !RegExp(r'\S+@\S+\.\S+').hasMatch(value)) {
+          return 'Enter a valid email';
+        }
         return null;
       },
     );
   }
-
 }
-
